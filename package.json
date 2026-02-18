@@ -1,0 +1,17 @@
+{
+  "name": "socket-chat",
+  "version": "1.0.0",
+  "description": "Real-time chat bot using Node.js and Socket.IO",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["socket.io", "chat", "nodejs", "realtime"],
+  "author": "Mughal",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.2.1",
+    "socket.io": "^4.8.3"
+  }
+}

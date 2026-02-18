@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhatsApp Pro Clone</title>
+  <style>
+    :root {
+      --whatsapp-green: #25D366;
+      --whatsapp-bg: #ECE5DD;
+      --whatsapp-teal: #075E54;
+      --whatsapp-dark: #128C7E;
+      --sent-bg: #DCF8C6;
+      --received-bg: #FFFFFF;
+      --text-primary: #303030;
+      --text-secondary: #667781;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #0b141a;
+    }
+
+    /* Main Container */
+    .chat-container {
+      width: 100%;
+      height: 100vh;
+      max-width: 550px;
+      background-color: var(--whatsapp-bg);
+      box-shadow: 0 0 30px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Background Pattern */
+    .chat-container::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239C92AC' fill-opacity='0.08'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    /* Header */
+    .header {
+      background-color: var(--whatsapp-teal);
+      color: white;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      z-index: 2;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      height: 60px;
+    }
+    
+    .header .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: #ccc;
+      margin-right: 13px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      color: #555;
+      object-fit: cover;
+    }
+
+    .header-info {
+      flex: 1;
+    }
+    .header-info h2 { margin: 0; font-size: 16px; font-weight: 500; }
+    .header-info .status { font-size: 12px; opacity: 0.8; }
+
+    .header-icons {
+      display: flex;
+      gap: 20px;
+    }
+    
+    .icon-btn {
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      padding: 5px;
+      opacity: 0.9;
+    }
+    .icon-btn:hover { opacity: 1; }
+
+    /* Login Overlay */
+    .login-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--whatsapp-bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 20;
+      padding: 20px;
+      text-align: center;
+    }
+    
+    .login-logo {
+      width: 150px;
+      margin-bottom: 30px;
+      opacity: 0.8;
+    }
+    
+    .login-overlay h2 { color: var(--whatsapp-teal); margin-bottom: 20px; font-size: 28px; }
+    .login-input {
+      padding: 15px;
+      border: none;
+      border-bottom: 2px solid #ccc;
+      width: 250px;
+      text-align: center;
+      font-size: 18px;
+      margin-bottom: 25px;
+      background: transparent;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .login-input:focus { border-color: var(--whatsapp-teal); }
+    .login-btn {
+      background-color: var(--whatsapp-green);
+      color: white;
+      border: none;
+      padding: 12px 40px;
+      border-radius: 30px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      transition: transform 0.1s;
+    }
+    .login-btn:active { transform: scale(0.96); }
+
+    /* Users Bar */
+    #users {
+      background: white;
+      padding: 6px 15px;
+      font-size: 12px;
+      color: #555;
+      border-bottom: 1px solid #ddd;
+      z-index: 2;
+    }
+    #users strong { color: var(--whatsapp-teal); }
+
+    /* Chat Area */
+    #chat {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px; /* Gap is smaller because messages have margin */
+      z-index: 1;
+      scroll-behavior: smooth;
+    }
+
+    /* Date Separator */
+    .date-separator {
+      text-align: center;
+      margin: 15px 0;
+    }
+    .date-separator span {
+      background: rgba(255,255,255,0.8);
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-size: 11px;
+      color: #555;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+    }
+
+    /* Message Bubbles */
+    .message-wrapper {
+      display: flex;
+      flex-direction: column;
+      max-width: 75%;
+      position: relative;
+      margin-bottom: 6px;
+      animation: popIn 0.2s cubic-bezier(0.125, 0.635, 0.25, 0.885);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Align Sent Right, Received Left */
+    .message-wrapper.sent { align-self: flex-end; }
+    .message-wrapper.received { align-self: flex-start; }
+
+    .bubble {
+      padding: 6px 10px 6px 10px; /* Adjusted for tighter layout */
+      border-radius: 8px;
+      font-size: 14.5px;
+      line-height: 1.4;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+      word-wrap: break-word;
+      position: relative;
+    }
+
+    /* Chat Bubble Tails */
+    .sent .bubble {
+      background-color: var(--sent-bg);
+      border-top-right-radius: 0;
+    }
+    .sent .bubble::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: -8px;
+      width: 0;
+      height: 0;
+      border: 8px solid transparent;
+      border-left-color: var(--sent-bg);
+      border-right: 0;
+      border-top: 0;
+      margin-top: 0;
+    }
+
+    .received .bubble {
+      background-color: var(--received-bg);
+      border-top-left-radius: 0;
+    }
+    .received .bubble::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -8px;
+      width: 0;
+      height: 0;
+      border: 8px solid transparent;
+      border-right-color: var(--received-bg);
+      border-left: 0;
+      border-top: 0;
+      margin-top: 0;
+    }
+
+    /* Private Message Styling */
+    .received.private .bubble {
+      border-left: 4px solid #e74c3c;
+      background-color: #fff0f0;
+    }
+
+    .message-meta {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+      float: right;
+      margin-left: 10px;
+    }
+    
+    .sender-name {
+      font-weight: 600;
+      color: var(--whatsapp-dark);
+      font-size: 12.5px;
+      margin-bottom: 2px;
+      display: block;
+    }
+
+    .timestamp {
+      font-size: 11px;
+      color: #667781;
+    }
+    
+    /* Tick Icons */
+    .status-icon {
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+    }
+    .status-icon svg { width: 100%; height: 100%; fill: #53bdeb; }
+    .status-icon svg.pending { fill: #999; }
+
+    /* Reply Context */
+    .reply-context {
+      background: rgba(0,0,0,0.05);
+      border-left: 3px solid var(--whatsapp-teal);
+      padding: 4px 8px;
+      margin-bottom: 4px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #555;
+    }
+    .reply-context strong { color: var(--whatsapp-dark); }
+
+    /* Image in chat */
+    .message-image {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-bottom: 5px;
+      display: block;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .message-image:hover { opacity: 0.9; }
+
+    /* Reply Preview Bar (Input area) */
+    .reply-preview {
+      background: #f0f0f0;
+      padding: 8px 15px;
+      display: none; /* hidden by default */
+      align-items: center;
+      border-bottom: 1px solid #ddd;
+      position: relative;
+    }
+    .reply-preview.active { display: flex; }
+    .reply-preview .close-reply {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      color: #666;
+    }
+
+    /* Input Footer */
+    .footer {
+      background-color: #F0F0F0;
+      padding: 8px 12px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end; /* align items bottom for mic alignment */
+      z-index: 2;
+    }
+
+    .input-group {
+      flex: 1;
+      background: white;
+      border-radius: 24px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="text"] {
+      border: none;
+      padding: 12px 8px;
+      outline: none;
+      font-size: 15px;
+      background: transparent;
+      width: 100%;
+    }
+    
+    .icon-circle-btn {
+      background: none;
+      border: none;
+      padding: 8px;
+      cursor: pointer;
+      color: #667781;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: background 0.2s;
+    }
+    .icon-circle-btn:hover { background: #e0e0e0; }
+    
+    .send-btn {
+      background-color: var(--whatsapp-teal);
+      color: white;
+      border: none;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      transition: transform 0.2s, background 0.2s;
+    }
+    .send-btn:hover { background-color: var(--whatsapp-dark); transform: scale(1.05); }
+
+    /* Typing Indicator */
+    .typing-indicator {
+      padding: 0 20px 5px;
+      font-size: 12px;
+      color: #555;
+      font-style: italic;
+      display: none;
+      z-index: 2;
+      background: linear-gradient(to bottom, transparent, var(--whatsapp-bg) 50%);
+    }
+    .typing-indicator.active { display: block; }
+
+    /* Hide utility class */
+    .hidden { display: none !important; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <div class="chat-container">
+    
+    <!-- Login Screen -->
+    <div class="login-overlay" id="loginScreen">
+      <svg class="login-logo" viewBox="0 0 303 172" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M229.565 160.229C262.212 149.245 286.931 122.255 294.839 89.2031C299.146 71.1117 302.414 50.8255 297.893 32.0316C290.087 -0.577692 256.153 -8.59798 229.565 10.9921C202.977 30.5822 192.875 67.0433 192.875 100.281C192.875 133.518 198.48 158.281 229.565 160.229Z" fill="#25D366"/>
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M151.689 160.229C119.042 149.245 94.3226 122.255 86.4148 89.2031C82.108 71.1117 78.8397 50.8255 83.3607 32.0316C91.1671 -0.577692 125.101 -8.59798 151.689 10.9921C178.277 30.5822 188.379 67.0433 188.379 100.281C188.379 133.518 182.774 158.281 151.689 160.229Z" fill="#25D366"/>
+        <path d="M0 152.5V19.5C0 8.73045 8.73045 0 19.5 0H59.5C70.2695 0 79 8.73045 79 19.5V152.5C79 163.27 70.2695 172 59.5 172H19.5C8.73045 172 0 163.27 0 152.5Z" fill="#075E54"/>
+      </svg>
+      <h2>WhatsApp Web</h2>
+      <input type="text" id="username" class="login-input" placeholder="Enter your name">
+      <button class="login-btn" onclick="login()">Continue</button>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+      <div class="avatar" id="headerAvatar">U</div>
+      <div class="header-info">
+        <h2>Group Chat</h2>
+        <span class="status" id="status">Connecting...</span>
+      </div>
+      <div class="header-icons">
+        <button class="icon-btn" title="Menu">
+           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="5" r="1"></circle><circle cx="12" cy="19" r="1"></circle></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="users">Users online: <strong>None</strong></div>
+
+    <div id="typingIndicator" class="typing-indicator">Someone is typing...</div>
+
+    <!-- Chat Log -->
+    <div id="chat"></div>
+    
+    <!-- Reply Preview (Hidden by default) -->
+    <div class="reply-preview" id="replyPreview">
+      <div style="flex:1">
+        <small style="color:#075E54; font-weight:bold" id="replyName">User</small>
+        <div id="replyText" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; font-size: 13px; color: #555;">Message...</div>
+      </div>
+      <button class="close-reply" onclick="cancelReply()">×</button>
+    </div>
+
+    <!-- Input Footer -->
+    <div class="footer">
+      <!-- Emoji Button -->
+      <button class="icon-circle-btn" title="Emoji">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
+      </button>
+      
+      <div class="input-group">
+        <input type="text" id="message" placeholder="Type a message" onkeydown="handleKeyDown(event)">
+      </div>
+      
+      <!-- Attachment Button -->
+      <button class="icon-circle-btn" onclick="document.getElementById('fileInput').click()" title="Attach">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+      </button>
+      <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:white"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+      </button>
+    </div>
+
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script>
+    const socket = io();
+    let currentUser = null;
+    let replyingTo = null; // Stores the message object being replied to
+
+    // --- Icons for Status ---
+    const tickSingle = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 15" width="16" height="15"><path fill="currentColor" d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512z"></path></svg>`;
+    const tickDouble = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 15" width="16" height="15"><path fill="currentColor" d="M15.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L8.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512z"></path><path fill="currentColor" d="M12.01 3.316l-.478-.372a.365.365 0 0 0-.51.063L5.666 9.879a.32.32 0 0 1-.484.033l-.358-.325a.319.319 0 0 0-.484.032l-.378.483a.418.418 0 0 0 .036.541l1.32 1.266c.143.14.361.125.484-.033l6.272-8.048a.366.366 0 0 0-.064-.512z"></path></svg>`;
+
+    // --- Local Storage Logic ---
+    
+    function getChatHistory() {
+      const history = localStorage.getItem('chatHistory_v2');
+      return history ? JSON.parse(history) : [];
+    }
+
+    function saveMessageToStorage(msgData) {
+      let history = getChatHistory();
+      history.push(msgData);
+      // Limit history size to prevent memory overflow (approx 50 messages)
+      if(history.length > 50) history.shift(); 
+      localStorage.setItem('chatHistory_v2', JSON.stringify(history));
+    }
+
+    function displayStoredMessages() {
+      const history = getChatHistory();
+      const chatDiv = document.getElementById("chat");
+      chatDiv.innerHTML = ''; 
+      
+      let lastDate = null;
+
+      history.forEach(data => {
+        // Check for date separator
+        const msgDate = new Date(data.timestamp).toDateString();
+        if (msgDate !== lastDate) {
+            appendDateSeparator(msgDate);
+            lastDate = msgDate;
+        }
+        
+        if (data.from === currentUser) data.me = true;
+        appendMessageToUI(data, false); 
+      });
+    }
+
+    function appendDateSeparator(dateStr) {
+        const chat = document.getElementById("chat");
+        const div = document.createElement("div");
+        div.className = "date-separator";
+        
+        const today = new Date().toDateString();
+        const yesterday = new Date(Date.now() - 86400000).toDateString();
+        
+        let text = dateStr;
+        if (dateStr === today) text = "Today";
+        else if (dateStr === yesterday) text = "Yesterday";
+        
+        div.innerHTML = `<span>${text}</span>`;
+        chat.appendChild(div);
+    }
+
+    // --- Core Logic ---
+
+    socket.on('connect', () => {
+      document.getElementById('status').innerText = 'Online';
+      document.getElementById('status').style.color = '#25D366';
+    });
+
+    function login() {
+      const usernameInput = document.getElementById("username");
+      const name = usernameInput.value.trim();
+      if (!name) return alert("Name is required");
+
+      currentUser = name;
+      
+      // Set Avatar
+      const avatar = document.getElementById("headerAvatar");
+      avatar.innerText = name.charAt(0).toUpperCase();
+      avatar.style.backgroundColor = getRandomColor(name);
+      
+      displayStoredMessages();
+      
+      socket.emit("login", name);
+      document.getElementById("loginScreen").classList.add("hidden");
+    }
+
+    // Random color generator based on name
+    function getRandomColor(name) {
+        const colors = ['#e74c3c', '#e67e22', '#f1c40f', '#2ecc71', '#1abc9c', '#3498db', '#9b59b6'];
+        let hash = 0;
+        for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+        return colors[Math.abs(hash) % colors.length];
+    }
+
+    // --- Typing Logic ---
+    let typingTimeout;
+    function handleKeyDown(e) {
+        if (e.key === 'Enter') sendMessage();
+        
+        // Typing indicator logic
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => {
+            socket.emit('stop_typing');
+        }, 1000);
+    }
+    
+    socket.on('display_typing', (user) => {
+        const indicator = document.getElementById('typingIndicator');
+        if (user !== currentUser) {
+            indicator.innerText = `${user} is typing...`;
+            indicator.classList.add('active');
+        }
+    });
+    
+    socket.on('hide_typing', () => {
+        document.getElementById('typingIndicator').classList.remove('active');
+    });
+
+    // --- Reply Logic ---
+    function setReply(msgData) {
+        replyingTo = msgData;
+        const preview = document.getElementById('replyPreview');
+        document.getElementById('replyName').innerText = msgData.from;
+        document.getElementById('replyText').innerText = msgData.message || "Image";
+        preview.classList.add('active');
+        document.getElementById('message').focus();
+    }
+
+    function cancelReply() {
+        replyingTo = null;
+        document.getElementById('replyPreview').classList.remove('active');
+    }
+
+    function sendMessage() {
+      const msgInput = document.getElementById("message");
+      const text = msgInput.value.trim();
+
+      // Don't allow empty message if no reply and no image
+      // But allow empty message if replying? usually yes. 
+      // Here we just say no text = no send for simplicity unless you want empty replies.
+      if (!text) return; 
+
+      const msgData = {
+        id: Date.now(), // Unique ID
+        from: currentUser,
+        message: text,
+        replyTo: replyingTo ? { from: replyingTo.from, message: replyingTo.message } : null,
+        timestamp: new Date().toISOString(),
+        me: true, 
+        status: 'sent'
+      };
+
+      socket.emit("send_message", { 
+          to: null, // null for group
+          message: text, 
+          replyTo: msgData.replyTo 
+      });
+      
+      appendMessageToUI(msgData, true);
+      
+      msgInput.value = "";
+      cancelReply();
+      
+      // Simulate 'read' status after a short delay
+      setTimeout(() => {
+          updateStatusUI(msgData.id, 'read');
+      }, 1500);
+    }
+    
+    function updateStatusUI(msgId, status) {
+        // Visual update logic could go here
+        // For simplicity in DOM, we just rely on the double tick on render
+    }
+
+    // --- Image Upload ---
+    function handleImageUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const msgData = {
+                from: currentUser,
+                image: e.target.result, // Base64 string
+                timestamp: new Date().toISOString(),
+                me: true,
+                replyTo: replyingTo ? { from: replyingTo.from, message: replyingTo.message } : null
+            };
+            
+            // Send image data (in real app, you'd upload to cloud and send URL)
+            socket.emit("send_message", { 
+                image: e.target.result, 
+                replyTo: msgData.replyTo 
+            });
+            
+            appendMessageToUI(msgData, true);
+            cancelReply();
+        }
+        reader.readAsDataURL(file);
+        event.target.value = ''; // Reset input
+    }
+
+    socket.on("receive_message", (data) => {
+      if (data.from !== currentUser) {
+        data.me = false;
+        appendMessageToUI(data, true);
+        
+        // Play notification sound? (Optional)
+      }
+    });
+
+    socket.on("user_list", (users) => {
+      document.getElementById("users").innerHTML = "Users online: <strong>" + users.join(", ") + "</strong>";
+    });
+
+    function appendMessageToUI(data, saveToStorage) {
+      const chat = document.getElementById("chat");
+      
+      // Check for Date Change
+      const msgDate = new Date(data.timestamp).toDateString();
+      const lastSeparator = chat.querySelector('.date-separator:last-child');
+      // Simple check: if no separators or last one is different date
+      if (!lastSeparator || lastSeparator.getAttribute('data-date') !== msgDate) {
+          // Actually, simpler approach for demo: just check if we need one.
+          // In a real app, you compare with the previous message element.
+          // Let's skip complex date logic here to keep code concise, 
+          // or use the helper:
+          // Only add date if it's the first message or date changed
+          const children = chat.children;
+          let needDate = true;
+          if (children.length > 0) {
+              const lastChild = children[children.length - 1];
+              // Check if it was a separator or same day (omitted for brevity logic)
+          }
+          // We will just rely on displayStoredMessages logic for dates on load, 
+          // and for new messages, assume "Today" is visible or add it.
+          // Let's add simple Today logic:
+          if (msgDate !== new Date().toDateString() || chat.children.length === 0) {
+              // Only add if different from today or empty
+              // For this demo, we assume Today is the default context.
+          }
+      }
+      
+      const wrapper = document.createElement("div");
+      wrapper.className = "message-wrapper";
+      wrapper.setAttribute("data-id", data.id || Date.now());
+      
+      if (data.me) {
+        wrapper.classList.add("sent");
+      } else {
+        wrapper.classList.add("received");
+        if (data.to) wrapper.classList.add("private"); // from previous logic
+      }
+
+      // Reply Context HTML
+      let replyHtml = '';
+      if (data.replyTo) {
+          replyHtml = `
+            <div class="reply-context">
+                <strong>${data.replyTo.from}</strong><br>
+                <span>${data.replyTo.message || "Image"}</span>
+            </div>
+          `;
+      }
+
+      // Image HTML
+      let contentHtml = '';
+      if (data.image) {
+          contentHtml = `<img src="${data.image}" class="message-image" alt="Image">`;
+      }
+      
+      // Text Content
+      if (data.message) {
+          // Link detection (basic)
+          const textContent = data.message.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:#3498db">$1</a>');
+          contentHtml += `<span class="msg-text">${textContent}</span>`;
+      }
+
+      // Meta Info
+      const senderSpan = document.createElement("span");
+      senderSpan.className = "sender-name";
+      if (data.me) {
+        senderSpan.innerText = "You"; 
+        senderSpan.style.display = 'none'; // Hide "You" for sent messages in group
+      } else {
+        senderSpan.innerText = data.private ? `🔒 ${data.from}` : data.from;
+        senderSpan.style.color = getRandomColor(data.from);
+      }
+
+      // Bubble Construction
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      
+      bubble.innerHTML = replyHtml + contentHtml + `
+        <div class="message-meta">
+          <span class="timestamp">${formatTime(data.timestamp)}</span>
+          <span class="status-icon">${data.me ? tickDouble : ''}</span>
+        </div>
+      `;
+      
+      // Add click listener for reply
+      bubble.addEventListener('click', () => {
+          setReply(data);
+      });
+
+      wrapper.appendChild(senderSpan);
+      wrapper.appendChild(bubble);
+      
+      chat.appendChild(wrapper);
+      chat.scrollTop = chat.scrollHeight;
+
+      if (saveToStorage) {
+        // Clean circular refs if any, though data is plain
+        let storageData = {...data};
+        delete storageData.me; 
+        delete storageData.status;
+        saveMessageToStorage(storageData);
+      }
+    }
+    
+    function formatTime(isoString) {
+        const d = new Date(isoString);
+        return d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    }
+
+  </script>
+</body>
+</html>
