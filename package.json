@@ -7,10 +7,16 @@
     "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["socket.io", "chat", "nodejs", "realtime"],
+  "keywords": [
+    "socket.io",
+    "chat",
+    "nodejs",
+    "realtime"
+  ],
   "author": "Mughal",
   "license": "ISC",
   "dependencies": {
+    "cors": "^2.8.6",
     "express": "^5.2.1",
     "socket.io": "^4.8.3"
   }
